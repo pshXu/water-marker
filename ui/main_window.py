@@ -361,16 +361,40 @@ class WatermarkerMainWindow(QtWidgets.QMainWindow):
     def on_preset_position(self, key):
         """预设位置按钮点击"""
         x, y, _ = PRESET_POSITIONS[key]
-        self._ui_rel_x = x
-        self._ui_rel_y = y
-        
+    
+        # 获取场景和水印尺寸
         rect = self.graphics_scene.sceneRect()
-        bx = rect.left() + rect.width() * x
-        by = rect.top() + rect.height() * y
         br = self.watermark_item.boundingRect()
-        self.watermark_item.setPos(bx - br.width() / 2, by - br.height() / 2)
-        
-        self.on_watermark_moved(x, y)
+    
+        # 计算水印的实际可用范围（确保不超出边界）
+        # 水印中心点的最小/最大位置
+        min_x = br.width() / 2
+        max_x = rect.width() - br.width() / 2
+        min_y = br.height() / 2
+        max_y = rect.height() - br.height() / 2
+    
+        # 根据预设相对位置计算目标位置
+        target_x = rect.left() + rect.width() * x
+        target_y = rect.top() + rect.height() * y
+    
+        # 限制在有效范围内
+        target_x = max(min_x, min(target_x, max_x))
+        target_y = max(min_y, min(target_y, max_y))
+    
+        # 计算实际的相对位置（用于保存）
+        actual_rel_x = target_x / rect.width() if rect.width() > 0 else 0.5
+        actual_rel_y = target_y / rect.height() if rect.height() > 0 else 0.5
+    
+        self._ui_rel_x = actual_rel_x
+        self._ui_rel_y = actual_rel_y
+    
+        # 设置水印位置（减去半个宽高，因为 setPos 设置的是左上角）
+        self.watermark_item.setPos(
+            target_x - br.width() / 2,
+            target_y - br.height() / 2
+        )
+    
+        self.on_watermark_moved(actual_rel_x, actual_rel_y)
     
     def on_watermark_moved(self, rel_x, rel_y):
         """水印移动"""
